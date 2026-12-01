@@ -285,11 +285,16 @@ elif st.session_state.step == "trust_scale":
         df_participant = pd.DataFrame(final_rows)
         st.session_state.final_df = df_participant
 
-        # Save locally to CSV (append mode)
-        out_file = "collected_human_responses.csv"
-        header_needed = not os.path.exists(out_file)
-        df_participant.to_csv(out_file, mode="a", header=header_needed, index=False)
-
+       # Save permanently to Google Sheets in Google Drive
+        from streamlit_gsheets import GSheetsConnection
+        conn = st.connection("gsheets", type=GSheetsConnection)
+        try:
+            existing_data = conn.read(worksheet="Sheet1", ttl=0)
+            existing_data = existing_data.dropna(how="all")
+            updated_df = pd.concat([existing_data, df_participant], ignore_index=True)
+        except Exception:
+            updated_df = df_participant
+        conn.update(worksheet="Sheet1", data=updated_df)
         st.session_state.step = "debrief"
         st.rerun()
 
